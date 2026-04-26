@@ -32,6 +32,14 @@ export enum VerifyResult {
   NOT_FOUND = 'NOT_FOUND',
 }
 
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
+
 // ─── User ────────────────────────────────────────────────────────────────────
 
 export interface User {
@@ -111,7 +119,7 @@ export interface AuditLog {
   recordId: string | null;
   action: string;
   actor: string;
-  details: Record<string, unknown> | null;
+  details: JsonValue;
   txHash: string | null;
   createdAt: string;
 }

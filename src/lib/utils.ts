@@ -4,6 +4,7 @@
 
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import type { JsonValue } from '@/types';
 
 /**
  * Merge Tailwind CSS classes with clsx for conditional class composition
@@ -19,6 +20,41 @@ export function formatHash(hash: string, chars: number = 6): string {
   if (!hash) return '';
   if (hash.length <= chars * 2 + 2) return hash;
   return `${hash.slice(0, chars + 2)}...${hash.slice(-chars)}`;
+}
+
+function formatAuditValue(value: JsonValue): string {
+  if (value === null) return 'null';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value);
+  }
+  if (Array.isArray(value)) {
+    return value.map(formatAuditValue).join(', ');
+  }
+
+  const entries = Object.entries(value);
+  if (entries.length === 0) {
+    return 'No context provided';
+  }
+
+  return entries
+    .map(([key, nestedValue]) => `${formatAuditKey(key)}: ${formatAuditValue(nestedValue)}`)
+    .join(' • ');
+}
+
+function formatAuditKey(key: string): string {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+export function formatAuditLogDetails(details: JsonValue): string {
+  if (details === null) {
+    return 'No context provided';
+  }
+
+  return formatAuditValue(details);
 }
 
 /**

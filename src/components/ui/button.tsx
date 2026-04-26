@@ -1,5 +1,5 @@
 // =============================================================================
-// ChainProof — Button Component (shadcn/ui style)
+// ChainProof - Button Component (shadcn/ui style)
 // =============================================================================
 
 import * as React from 'react';
@@ -18,11 +18,11 @@ const buttonVariants = cva(
         outline:
           'border border-slate-700 bg-transparent text-slate-300 hover:bg-slate-800 hover:text-white hover:border-slate-600',
         secondary:
-          'bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700',
+          'border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700',
         ghost:
           'text-slate-400 hover:bg-slate-800 hover:text-white',
         link:
-          'text-violet-400 underline-offset-4 hover:underline hover:text-violet-300',
+          'text-violet-400 underline-offset-4 hover:text-violet-300 hover:underline',
         success:
           'bg-gradient-to-r from-emerald-600 to-green-600 text-white shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40',
       },
@@ -48,42 +48,71 @@ export interface ButtonProps
   isLoading?: boolean;
 }
 
+interface ButtonChildProps {
+  className?: string;
+  children?: React.ReactNode;
+  'aria-disabled'?: boolean;
+}
+
+function LoadingSpinner() {
+  return (
+    <svg
+      className="h-4 w-4 animate-spin"
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+    >
+      <circle
+        className="opacity-25"
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="4"
+      />
+      <path
+        className="opacity-75"
+        fill="currentColor"
+        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+      />
+    </svg>
+  );
+}
+
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, isLoading, asChild = false, children, ...props }, ref) => {
-    // Note: To fully support asChild, we'd normally use Radix UI's Slot component.
-    // For this implementation, we map it to standard rendering since we're not pulling in Radix.
-    const Comp = asChild ? "div" : "button";
+  ({ className, variant, size, isLoading = false, asChild = false, children, disabled, ...props }, ref) => {
+    const disabledState = disabled || isLoading;
+    const classes = cn(
+      buttonVariants({ variant, size }),
+      disabledState && asChild && 'pointer-events-none opacity-50',
+      className
+    );
+
+    if (asChild) {
+      if (!React.isValidElement(children)) {
+        throw new Error('Button with asChild expects a single React element child.');
+      }
+
+      const child = React.Children.only(children) as React.ReactElement<ButtonChildProps>;
+
+      return React.cloneElement(
+        child,
+        {
+          className: cn(classes, child.props.className),
+          'aria-disabled': disabledState || undefined,
+        },
+        <>
+          {isLoading && <LoadingSpinner />}
+          {child.props.children}
+        </>
+      );
+    }
+
     return (
-      <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
-        ref={ref as any}
-        disabled={isLoading || props.disabled}
-        {...(props as any)}
-      >
-        {isLoading && (
-          <svg
-            className="h-4 w-4 animate-spin"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <circle
-              className="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              strokeWidth="4"
-            />
-            <path
-              className="opacity-75"
-              fill="currentColor"
-              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-            />
-          </svg>
-        )}
+      <button className={classes} ref={ref} disabled={disabledState} {...props}>
+        {isLoading && <LoadingSpinner />}
         {children}
-      </Comp>
+      </button>
     );
   }
 );

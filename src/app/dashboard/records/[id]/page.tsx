@@ -1,26 +1,32 @@
 // =============================================================================
-// ChainProof — Record Detail Page
+// ChainProof - Record Detail Page
 // Full details, hashes, verifications history for a single record
 // =============================================================================
 
 'use client';
 
-import * as React from 'react';
-import { useRouter } from 'next/navigation';
-import { useRecord, useAuditLogs } from '@/hooks/useHashRecord';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { StatusBadge } from '@/components/records/StatusBadge';
-import { HashDisplay } from '@/components/hash/HashDisplay';
-import { Button } from '@/components/ui/button';
-import { Skeleton, Separator, Badge } from '@/components/ui/primitives';
-import { ArrowLeft, Clock, History, Link as LinkIcon, FileCheck2, User, Key } from 'lucide-react';
-import { formatRelativeTime, formatFileSize, getEtherscanUrl } from '@/lib/utils';
+import { use } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, Clock, FileCheck2, History, Key, Link as LinkIcon, User } from 'lucide-react';
+import { HashDisplay } from '@/components/hash/HashDisplay';
+import { StatusBadge } from '@/components/records/StatusBadge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge, Separator, Skeleton } from '@/components/ui/primitives';
+import { useRecord, useRecordAudit } from '@/hooks/useHashRecord';
+import {
+  formatAuditLogDetails,
+  formatFileSize,
+  formatRelativeTime,
+  getEtherscanUrl,
+} from '@/lib/utils';
 
-export default function RecordDetailPage({ params }: { params: { id: string } }) {
+export default function RecordDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const router = useRouter();
-  const { data: record, isLoading: isLoadingRecord } = useRecord(params.id);
-  const { data: auditLogsData, isLoading: isLoadingAudit } = useAuditLogs({ recordId: params.id } as any);
+  const { data: record, isLoading: isLoadingRecord } = useRecord(id);
+  const { data: auditLogs, isLoading: isLoadingAudit } = useRecordAudit(id);
 
   if (isLoadingRecord) {
     return (
@@ -39,7 +45,9 @@ export default function RecordDetailPage({ params }: { params: { id: string } })
           <Key className="h-8 w-8 text-red-500" />
         </div>
         <h2 className="mb-2 text-2xl font-bold text-white">Record Not Found</h2>
-        <p className="mb-6 text-slate-400">The requested cryptographic proof does not exist or has been removed.</p>
+        <p className="mb-6 text-slate-400">
+          The requested cryptographic proof does not exist or has been removed.
+        </p>
         <Button onClick={() => router.back()}>Go Back</Button>
       </div>
     );
@@ -48,51 +56,56 @@ export default function RecordDetailPage({ params }: { params: { id: string } })
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center gap-4">
-        <button 
+        <button
           onClick={() => router.back()}
-          className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/50 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+          className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/50 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white mb-1 flex items-center gap-3">
+          <h1 className="mb-1 flex items-center gap-3 text-2xl font-bold tracking-tight text-white">
             {record.label}
             <StatusBadge status={record.status} />
           </h1>
-          <p className="font-mono text-xs text-slate-500 flex items-center gap-2">
-             ID: {record.id}
-          </p>
+          <p className="flex items-center gap-2 font-mono text-xs text-slate-500">ID: {record.id}</p>
         </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">
-        {/* Main Details */}
-        <div className="md:col-span-2 space-y-6">
+        <div className="space-y-6 md:col-span-2">
           <Card className="border-slate-800 bg-slate-900/50">
-            <CardHeader className="pb-4 border-b border-slate-800/50">
-               <CardTitle className="text-lg">Cryptographic Evidence</CardTitle>
+            <CardHeader className="border-b border-slate-800/50 pb-4">
+              <CardTitle className="text-lg">Cryptographic Evidence</CardTitle>
             </CardHeader>
-            <CardContent className="pt-6 space-y-6">
-              <div className="grid sm:grid-cols-2 gap-6">
+            <CardContent className="space-y-6 pt-6">
+              <div className="grid gap-6 sm:grid-cols-2">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Data Type</p>
-                  <p className="text-sm text-slate-200 capitalize">{record.dataType.toLowerCase()}</p>
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Data Type
+                  </p>
+                  <p className="text-sm capitalize text-slate-200">{record.dataType.toLowerCase()}</p>
                 </div>
-                {record.fileSizeBytes && (
+                {record.fileSizeBytes ? (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Data Size</p>
+                    <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Data Size
+                    </p>
                     <p className="text-sm text-slate-200">{formatFileSize(record.fileSizeBytes)}</p>
                   </div>
-                )}
+                ) : null}
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Registration Time</p>
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Registration Time
+                  </p>
                   <p className="text-sm text-slate-200">{new Date(record.createdAt).toLocaleString()}</p>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Registered By</p>
-                  <p className="text-sm text-slate-200 flex items-center gap-2">
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Registered By
+                  </p>
+                  <p className="flex items-center gap-2 text-sm text-slate-200">
                     <User className="h-4 w-4 text-slate-500" />
-                    {record.userId || "System"}
+                    {record.userId || 'System'}
                   </p>
                 </div>
               </div>
@@ -100,18 +113,28 @@ export default function RecordDetailPage({ params }: { params: { id: string } })
               <Separator />
 
               <div className="space-y-4">
-                <HashDisplay hash={record.sha256Hash} label="Original File Hash (SHA-256)" variant="sha256" animate={false} />
-                <HashDisplay hash={record.dataHash} label="On-Chain Hash (Keccak-256)" variant="keccak256" animate={false} />
+                <HashDisplay
+                  hash={record.sha256Hash}
+                  label="Original File Hash (SHA-256)"
+                  variant="sha256"
+                  animate={false}
+                />
+                <HashDisplay
+                  hash={record.dataHash}
+                  label="On-Chain Hash (Keccak-256)"
+                  variant="keccak256"
+                  animate={false}
+                />
               </div>
             </CardContent>
           </Card>
 
           <Card className="border-slate-800 bg-slate-900/50">
-            <CardHeader className="pb-4 border-b border-slate-800/50">
-               <CardTitle className="text-lg flex items-center gap-2">
-                  <History className="h-5 w-5 text-slate-400" />
-                  Audit & Verification History
-               </CardTitle>
+            <CardHeader className="border-b border-slate-800/50 pb-4">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <History className="h-5 w-5 text-slate-400" />
+                Audit & Verification History
+              </CardTitle>
             </CardHeader>
             <CardContent className="pt-6">
               {isLoadingAudit ? (
@@ -119,34 +142,34 @@ export default function RecordDetailPage({ params }: { params: { id: string } })
                   <Skeleton className="h-16 w-full" />
                   <Skeleton className="h-16 w-full" />
                 </div>
-              ) : (!auditLogsData || !auditLogsData.items || auditLogsData.items.length === 0) ? (
-                <p className="text-center text-slate-500 py-8">No audit history found for this record.</p>
+              ) : !auditLogs || auditLogs.length === 0 ? (
+                <p className="py-8 text-center text-slate-500">No audit history found for this record.</p>
               ) : (
-                <div className="relative border-l border-slate-800 ml-3 space-y-6 pb-4">
-                  {auditLogsData.items.map((log: any, i: number) => (
+                <div className="relative ml-3 space-y-6 border-l border-slate-800 pb-4">
+                  {auditLogs.map((log) => (
                     <div key={log.id} className="relative pl-6">
                       <div className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-violet-500 shadow-[0_0_8px_rgba(124,58,237,0.8)]" />
-                      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between mb-1 gap-2">
-                        <span className="text-sm font-medium text-slate-200 bg-slate-800/50 px-2.5 py-0.5 rounded text-violet-300 inline-block w-fit">
+                      <div className="mb-1 flex flex-col justify-between gap-2 sm:flex-row sm:items-baseline">
+                        <span className="inline-block w-fit rounded bg-slate-800/50 px-2.5 py-0.5 text-sm font-medium text-violet-300">
                           {log.action}
                         </span>
-                        <span className="text-xs text-slate-500 flex items-center gap-1.5 flex-nowrap whitespace-nowrap">
+                        <span className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap text-xs text-slate-500">
                           <Clock className="h-3.5 w-3.5" />
                           {formatRelativeTime(log.createdAt)}
                         </span>
                       </div>
-                      <p className="text-sm text-slate-400">{log.details}</p>
-                      {log.txHash && log.txHash.length > 5 && (
-                         <a 
-                           href={getEtherscanUrl(log.txHash)} 
-                           target="_blank" 
-                           rel="noreferrer"
-                           className="text-xs font-mono text-indigo-400 hover:text-indigo-300 mt-2 flex items-center gap-1"
-                         >
-                           {log.txHash.slice(0, 14)}...{log.txHash.slice(-10)}
-                           <LinkIcon className="h-3 w-3" />
-                         </a>
-                      )}
+                      <p className="text-sm text-slate-400">{formatAuditLogDetails(log.details)}</p>
+                      {log.txHash && log.txHash.length > 5 ? (
+                        <a
+                          href={getEtherscanUrl(log.txHash)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-2 flex items-center gap-1 font-mono text-xs text-indigo-400 hover:text-indigo-300"
+                        >
+                          {log.txHash.slice(0, 14)}...{log.txHash.slice(-10)}
+                          <LinkIcon className="h-3 w-3" />
+                        </a>
+                      ) : null}
                     </div>
                   ))}
                 </div>
@@ -155,45 +178,51 @@ export default function RecordDetailPage({ params }: { params: { id: string } })
           </Card>
         </div>
 
-        {/* Action Sidebar */}
         <div className="space-y-6">
-           <Card className="border-slate-800 bg-slate-900/50">
+          <Card className="border-slate-800 bg-slate-900/50">
             <CardHeader className="pb-4">
-               <CardTitle className="text-lg">Network Context</CardTitle>
+              <CardTitle className="text-lg">Network Context</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-               {record.txHash ? (
-                 <div className="rounded-lg border border-indigo-500/20 bg-indigo-500/5 p-4">
-                   <p className="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-2">Transaction Hash</p>
-                   <a 
-                     href={getEtherscanUrl(record.txHash)} 
-                     target="_blank" 
-                     rel="noreferrer"
-                     className="font-mono text-sm text-slate-300 hover:text-white break-all hover:underline block mb-3"
-                   >
-                     {record.txHash}
-                   </a>
-                   <div className="flex items-center gap-2 mt-4 text-xs">
-                     <span className="text-slate-500">Chain:</span>
-                     <Badge variant="default" className="text-[10px]">Sepolia {record.chainId}</Badge>
-                   </div>
-                 </div>
-               ) : (
-                 <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-4 text-center">
-                    <p className="text-sm text-amber-500/80">Transaction pending on-chain confirmation.</p>
-                 </div>
-               )}
+              {record.txHash ? (
+                <div className="rounded-lg border border-indigo-500/20 bg-indigo-500/5 p-4">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-indigo-400">
+                    Transaction Hash
+                  </p>
+                  <a
+                    href={getEtherscanUrl(record.txHash)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mb-3 block break-all font-mono text-sm text-slate-300 hover:text-white hover:underline"
+                  >
+                    {record.txHash}
+                  </a>
+                  <div className="mt-4 flex items-center gap-2 text-xs">
+                    <span className="text-slate-500">Chain:</span>
+                    <Badge variant="default" className="text-[10px]">
+                      Sepolia {record.chainId}
+                    </Badge>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-4 text-center">
+                  <p className="text-sm text-amber-500/80">Transaction pending on-chain confirmation.</p>
+                </div>
+              )}
 
-               <Separator />
+              <Separator />
 
-               <div className="space-y-3 pt-2">
-                 <Button asChild className="w-full bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 shadow-emerald-500/25">
-                   <Link href={`/dashboard/verify?id=${record.id}`}>
-                     <FileCheck2 className="mr-2 h-4 w-4" />
-                     Verify this Record
-                   </Link>
-                 </Button>
-               </div>
+              <div className="space-y-3 pt-2">
+                <Button
+                  asChild
+                  className="w-full bg-gradient-to-r from-emerald-600 to-green-600 shadow-emerald-500/25 hover:from-emerald-500 hover:to-green-500"
+                >
+                  <Link href={`/dashboard/verify?id=${record.id}`}>
+                    <FileCheck2 className="mr-2 h-4 w-4" />
+                    Verify this Record
+                  </Link>
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>

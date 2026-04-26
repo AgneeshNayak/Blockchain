@@ -41,6 +41,7 @@ export function RegisterForm() {
     control,
     handleSubmit,
     watch,
+    getValues,
     formState: { errors },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
@@ -53,14 +54,15 @@ export function RegisterForm() {
 
   const dataType = watch('dataType');
 
-  const onComputeHash = async (data?: RegisterFormData) => {
+  const onComputeHash = async () => {
     if (dataType === DataType.FILE) {
       if (!selectedFile) return;
       await computeClientSideHash(selectedFile);
       setStep(2);
     } else {
-      if (!data?.textInput) return;
-      await computeClientSideHash(data.textInput);
+      const textInputVal = getValues('textInput');
+      if (!textInputVal) return;
+      await computeClientSideHash(textInputVal);
       setStep(2);
     }
   };
@@ -217,7 +219,7 @@ export function RegisterForm() {
               type="button"
               onClick={() => {
                 if (dataType === DataType.FILE && !selectedFile) return;
-                handleSubmit(onComputeHash)();
+                onComputeHash();
               }}
               disabled={
                 (dataType === DataType.FILE && !selectedFile) ||

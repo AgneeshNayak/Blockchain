@@ -1,14 +1,28 @@
 // =============================================================================
-// ChainProof — WalletConnect Component
+// ChainProof - WalletConnect Component
 // RainbowKit ConnectButton wrapper matching the app theme
 // =============================================================================
 
 'use client';
 
 import { ConnectButton } from '@rainbow-me/rainbowkit';
+import { walletConnectEnabled } from '@/lib/app-config';
 import { Button } from '@/components/ui/button';
 
 export function WalletConnect() {
+  if (!walletConnectEnabled) {
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        disabled
+        title="Set NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID to enable wallet connect."
+      >
+        Wallet Unavailable
+      </Button>
+    );
+  }
+
   return (
     <ConnectButton.Custom>
       {({
@@ -22,11 +36,7 @@ export function WalletConnect() {
       }) => {
         const ready = mounted && authenticationStatus !== 'loading';
         const connected =
-          ready &&
-          account &&
-          chain &&
-          (!authenticationStatus ||
-            authenticationStatus === 'authenticated');
+          ready && account && chain && (!authenticationStatus || authenticationStatus === 'authenticated');
 
         return (
           <div
@@ -63,17 +73,17 @@ export function WalletConnect() {
                     className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/50 px-3 py-1.5 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-700"
                     type="button"
                   >
-                    {chain.hasIcon && (
+                    {chain.hasIcon ? (
                       <div className="h-5 w-5 overflow-hidden rounded-full">
-                        {chain.iconUrl && (
+                        {chain.iconUrl ? (
                           <img
                             alt={chain.name ?? 'Chain icon'}
                             src={chain.iconUrl}
                             className="h-full w-full"
                           />
-                        )}
+                        ) : null}
                       </div>
-                    )}
+                    ) : null}
                     {chain.name}
                   </button>
 
@@ -83,9 +93,7 @@ export function WalletConnect() {
                     className="flex items-center rounded-lg border border-slate-700 bg-slate-800/50 px-3 py-1.5 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-700"
                   >
                     {account.displayName}
-                    {account.displayBalance
-                      ? ` (${account.displayBalance})`
-                      : ''}
+                    {account.displayBalance ? ` (${account.displayBalance})` : ''}
                   </button>
                 </div>
               );
